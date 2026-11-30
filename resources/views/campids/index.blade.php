@@ -92,5 +92,6 @@
         @endif
     </div>
 
-    <script src="{{ asset('js/camp-id-export.js') }}"></script>
+    {{-- The version makes browsers fetch a changed script at once; the live site caches scripts for a week. --}}
+    <script src="{{ asset('js/camp-id-export.js') }}?v={{ substr((string) md5_file(public_path('js/camp-id-export.js')), 0, 10) }}"></script>
 @endsection
