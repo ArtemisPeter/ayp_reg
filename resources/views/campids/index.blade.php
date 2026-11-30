@@ -17,6 +17,17 @@
         <li>Only when both sides came out right, use "Mark as printed" at the top of the fronts page.</li>
     </ol>
 
+    <div class="card mb-4">
+        <div class="card-header duyog-panel-head">
+            <h2><i class="bx bx-archive" aria-hidden="true"></i> Generate all Camp IDs</h2>
+        </div>
+        <div class="card-body">
+            <p class="duyog-panel-note">Downloads one ZIP with a folder per Circuit and a PDF per Local Church. It includes everyone in the current camp, even Camp IDs already printed, and never marks anything as printed. Pages alternate front and back: print double-sided at actual size, flipping on the long edge.</p>
+            <button class="btn btn-primary" id="camp_id_export" type="button" data-url="/camp-ids/export" data-front="{{ asset('images/camp-id/front.jpg') }}" data-back="{{ asset('images/camp-id/back.jpg') }}"><i class="bx bx-download" aria-hidden="true"></i> Generate all Camp IDs</button>
+            <p class="mb-0 mt-3" id="camp_id_export_status" role="status"></p>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-header duyog-panel-head">
             <h2><i class="bx bx-printer" aria-hidden="true"></i> Camp IDs waiting to be printed</h2>
@@ -80,4 +91,6 @@
             </div>
         @endif
     </div>
+
+    <script src="{{ asset('js/camp-id-export.js') }}"></script>
 @endsection

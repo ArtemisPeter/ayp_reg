@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\YouthCampController;
 use App\Http\Controllers\AttendeeController;
 use App\Http\Controllers\CampIdController;
+use App\Http\Controllers\CampIdExportController;
 use App\Http\Controllers\CircuitChurchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
@@ -61,6 +62,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
             Route::delete('/attendees/{attendee}', [AttendeeController::class, 'destroy']);
 
             Route::get('/camp-ids', [CampIdController::class, 'index']);
+            Route::get('/camp-ids/export', [CampIdExportController::class, 'index']);
+            Route::get('/camp-ids/export/{church}', [CampIdExportController::class, 'show']);
             Route::get('/attendees/{attendee}/camp-id', [CampIdController::class, 'single']);
             Route::get('/camp-ids/{circuit}/fronts', [CampIdController::class, 'fronts']);
             Route::get('/camp-ids/{circuit}/backs', [CampIdController::class, 'backs']);
