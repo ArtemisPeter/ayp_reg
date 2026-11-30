@@ -15,7 +15,8 @@
     const NAME = { left: 12, centre: 96, width: 81, height: 18, size: 17, weight: 700, family: 'Cinzel', colour: '#3b1650', spacing: 0 };
     const CIRCUIT = { left: 16, centre: 107.1, width: 73, height: 5, size: 3.8, weight: 800, family: "'Public Sans'", spacing: -.02 };
     const QR_BOX = { left: 5.1, top: 14.8, width: 29.7, height: 26.4 };
-    const QR_SIZE = 24;
+    const QR = { left: 9.95, top: 16.2, size: 20 };
+    const QR_NAME = { left: 6.1, centre: 38.8, width: 27.7, height: 3.6, size: 2.9, weight: 800, family: "'Public Sans'", colour: '#3b1650', spacing: 0 };
     const FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Public+Sans:wght@800&display=block';
 
     const encoder = new TextEncoder();
@@ -127,7 +128,7 @@
         image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
         await image.decode();
 
-        const [canvas, context] = canvasFor(QR_SIZE, QR_SIZE);
+        const [canvas, context] = canvasFor(QR.size, QR.size);
         context.fillStyle = '#fff';
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -256,7 +257,8 @@
                     } else {
                         draw(back, 0, 0, CARD.width, CARD.height);
                         side.content += `q 1 1 1 rg ${rectangle(QR_BOX.left, QR_BOX.top, QR_BOX.width, QR_BOX.height)} f Q\n`;
-                        draw(pdf.grey(await qrPixels(card.qr)), QR_BOX.left + (QR_BOX.width - QR_SIZE) / 2, QR_BOX.top + (QR_BOX.height - QR_SIZE) / 2, QR_SIZE, QR_SIZE);
+                        draw(pdf.grey(await qrPixels(card.qr)), QR.left, QR.top, QR.size, QR.size);
+                        drawLine(pdf.text(await textMask(card.first_name, QR_NAME), QR_NAME.colour), QR_NAME);
                     }
 
                     side.content += `q /Cut gs 1 1 1 RG ${number(.2 * PT)} w [${number(.6 * PT)} ${number(.4 * PT)}] 0 d ${rectangle(.1, .1, CARD.width - .2, CARD.height - .2)} S Q\n`;

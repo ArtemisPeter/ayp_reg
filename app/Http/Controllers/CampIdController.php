@@ -55,7 +55,10 @@ class CampIdController extends Controller
             ->map(fn ($sheet) => $sheet
                 ->chunk(2)
                 ->flatMap(fn ($row) => $row->pad(2, null)->reverse()->values())
-                ->map(fn (?Attendee $attendee) => $attendee === null ? null : $qr->render($attendee->qr_code)));
+                ->map(fn (?Attendee $attendee) => $attendee === null ? null : [
+                    'first_name' => $attendee->first_name,
+                    'qr' => $qr->render($attendee->qr_code),
+                ]));
 
         return view('campids.backs', ['circuit' => $circuit, 'church' => $church, 'sheets' => $sheets]);
     }

@@ -11,11 +11,11 @@
 </div>
 @foreach ($sheets as $sheet)
     <div class="sheet">
-        @foreach ($sheet as $svg)
+        @foreach ($sheet as $card)
             <div class="card card-back">
-                @if ($svg !== null)
+                @if ($card !== null)
                     <img class="art" src="{{ asset('images/camp-id/back.jpg') }}" alt="">
-                    <div class="qr">{!! $svg !!}</div>
+                    <div class="qr">{!! $card['qr'] !!}<div class="qr-name"><span>{{ $card['first_name'] }}</span></div></div>
                 @endif
             </div>
         @endforeach

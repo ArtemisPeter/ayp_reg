@@ -42,7 +42,7 @@ class CampIdPrintingTest extends TestCase
         ]);
     }
 
-    public function test_the_backs_carry_only_each_attendees_random_qr_id_in_mirrored_order_for_double_sided_printing(): void
+    public function test_the_backs_carry_each_attendees_random_qr_id_and_first_name_in_mirrored_order_for_double_sided_printing(): void
     {
         $qr = new class implements QrCodeSvg
         {
@@ -67,7 +67,7 @@ class CampIdPrintingTest extends TestCase
         $this->actingAs($this->secretary)
             ->get("/camp-ids/{$this->digos->id}/backs")
             ->assertOk()
-            ->assertDontSee('Ana')
+            ->assertSeeInOrder([$ben->qr_code, 'Ben', $ana->qr_code, 'Ana', $dan->qr_code, 'Dan', $carl->qr_code, 'Carl', $eli->qr_code, 'Eli'])
             ->assertDontSee('Aquino');
 
         $this->assertSame(

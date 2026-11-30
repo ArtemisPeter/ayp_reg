@@ -23,7 +23,7 @@
     </div>
     <div class="card card-back">
         <img class="art" src="{{ asset('images/camp-id/back.jpg') }}" alt="">
-        <div class="qr">{!! $qrSvg !!}</div>
+        <div class="qr">{!! $qrSvg !!}<div class="qr-name"><span>{{ $attendee->first_name }}</span></div></div>
     </div>
 </div>
 </body>
