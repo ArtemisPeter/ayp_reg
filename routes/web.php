@@ -16,6 +16,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PreRegistrationDeadlineController;
+use App\Http\Controllers\QrStickerController;
 use App\Http\Controllers\RegistrationUploadController;
 use App\Http\Controllers\TemplateController;
 use Illuminate\Support\Facades\Route;
@@ -68,6 +69,10 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
             Route::get('/camp-ids/{circuit}/fronts', [CampIdController::class, 'fronts']);
             Route::get('/camp-ids/{circuit}/backs', [CampIdController::class, 'backs']);
             Route::post('/camp-ids/{circuit}/printed', [CampIdController::class, 'markPrinted']);
+
+            Route::get('/qr-stickers', [QrStickerController::class, 'index']);
+            Route::get('/qr-stickers/codes', [QrStickerController::class, 'codes']);
+            Route::post('/qr-stickers/printed', [QrStickerController::class, 'markPrinted']);
         });
 
         Route::middleware('role:security,admin')->group(function () {

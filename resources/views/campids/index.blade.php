@@ -28,6 +28,53 @@
         </div>
     </div>
 
+    <div class="card mb-4">
+        <div class="card-header duyog-panel-head">
+            <h2><i class="bx bx-qr" aria-hidden="true"></i> QR stickers</h2>
+        </div>
+        <div class="card-body">
+            <p class="duyog-panel-note">Prints QR codes with full name and Local Church, 35 to an A4 page, to cut out along the guide lines. Every choice is optional: leave them all open for everyone in the current camp. Stickers are marked as printed only when you say so, separately from Camp IDs.</p>
+            <form class="row g-3 align-items-end" id="sticker_form" method="GET" action="/qr-stickers" target="_blank">
+                <div class="col-sm-6 col-xl-3">
+                    <label class="form-label" for="sticker_circuit">Circuit</label>
+                    <select class="form-select" id="sticker_circuit" name="circuit">
+                        <option value="">All Circuits</option>
+                        @foreach ($circuits as $circuit)
+                            <option value="{{ $circuit->id }}">{{ $circuit->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <label class="form-label" for="sticker_church">Local Church</label>
+                    <select class="form-select" id="sticker_church" name="church">
+                        <option value="">All churches</option>
+                        @foreach ($stickerChurches as $church)
+                            <option value="{{ $church->id }}" data-circuit="{{ $church->circuit_id }}">{{ $church->name }} ({{ $church->circuit?->name }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <label class="form-label" for="sticker_registration">Registration</label>
+                    <select class="form-select" id="sticker_registration" name="registration">
+                        <option value="">Both types</option>
+                        <option value="pre_registration">Pre-Registration</option>
+                        <option value="on_site">On-Site</option>
+                    </select>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <label class="form-label" for="sticker_status">Print status</label>
+                    <select class="form-select" id="sticker_status" name="status">
+                        <option value="pending">Only not yet printed</option>
+                        <option value="all">Everyone</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-primary" type="submit"><i class="bx bx-printer" aria-hidden="true"></i> Print stickers</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-header duyog-panel-head">
             <h2><i class="bx bx-printer" aria-hidden="true"></i> Camp IDs waiting to be printed</h2>
@@ -94,4 +141,23 @@
 
     {{-- The version makes browsers fetch a changed script at once; the live site caches scripts for a week. --}}
     <script src="{{ asset('js/camp-id-export.js') }}?v={{ substr((string) md5_file(public_path('js/camp-id-export.js')), 0, 10) }}"></script>
+    <script>
+        (() => {
+            const circuit = document.getElementById('sticker_circuit');
+            const church = document.getElementById('sticker_church');
+
+            // With a Circuit chosen, the church list shows only that Circuit's churches.
+            const limitChurches = () => {
+                for (const option of church.options) {
+                    option.hidden = option.value !== '' && circuit.value !== '' && option.dataset.circuit !== circuit.value;
+                }
+                if (church.selectedOptions[0]?.hidden) {
+                    church.value = '';
+                }
+            };
+
+            circuit.addEventListener('change', limitChurches);
+            window.addEventListener('pageshow', limitChurches);
+        })();
+    </script>
 @endsection

@@ -211,6 +211,10 @@ class AttendeeController extends Controller
             $attendee->needs_reprint = true;
         }
 
+        if ($attendee->isDirty(['first_name', 'last_name', 'local_church_id'])) {
+            $attendee->sticker_printed_at = null;
+        }
+
         $attendee->save();
 
         return redirect('/attendees');

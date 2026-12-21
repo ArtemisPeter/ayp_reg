@@ -31,7 +31,11 @@ class CampIdController extends Controller
             ->each(fn (LocalChurch $church) => $church->pending_count = $pendingByChurch[$church->id])
             ->groupBy('circuit_id');
 
-        return view('campids.index', ['circuits' => $circuits, 'churchesByCircuit' => $churchesByCircuit]);
+        return view('campids.index', [
+            'circuits' => $circuits,
+            'churchesByCircuit' => $churchesByCircuit,
+            'stickerChurches' => LocalChurch::with('circuit')->orderBy('name')->get()->sortBy('circuit.name'),
+        ]);
     }
 
     public function fronts(Request $request, Circuit $circuit)

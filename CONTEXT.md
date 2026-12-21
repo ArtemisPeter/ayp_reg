@@ -29,6 +29,10 @@ _Avoid_: Delegate, participant, registrant, camper
 The physical, printable ID card of an Attendee, sized a quarter of an A4 sheet. The front shows only the Attendee's first name and Circuit, in the Circuit's colour, and the back carries a QR code.
 _Avoid_: Badge, pass, ID card
 
+**QR Sticker**:
+A small printed label carrying an Attendee's QR code, full name and Local Church, cut out and put on something. It carries the same QR code as the Camp ID and does not replace it.
+_Avoid_: QR print, label, tag
+
 **Circuit Colour**:
 The one colour assigned to each Circuit, used on its Camp IDs.
 
