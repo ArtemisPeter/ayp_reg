@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
+    @include('partials.favicon')
     <title>Camp ID backs: {{ $circuit->name }}{{ $church ? ' · '.$church->name : '' }}</title>
     @include('campids.styles')
 </head>

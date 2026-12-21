@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('partials.favicon')
     <title>Attendees {{ now()->format('Y-m-d') }}</title>
     <style>
         @page { size: A4 landscape; margin: 12mm; }
