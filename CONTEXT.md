@@ -64,6 +64,10 @@ _Avoid_: Guard, gate keeper
 A record that Security scanned an Attendee's Camp ID as going IN or OUT of the camp. Security chooses the direction before scanning; the system does not infer it.
 _Avoid_: Check-in, attendance, log
 
+**Gate Status**:
+Whether an Attendee is Inside, Outside or Not Arrived, taken from their most recent Gate Scan that was not removed in review: IN means Inside, OUT means Outside, and no Gate Scan means Not Arrived.
+_Avoid_: Attendance, presence
+
 **Tabulator**:
 A user who enters the contest events and scores, from which the Circuit leaderboard is computed.
 _Avoid_: Scorer, judge

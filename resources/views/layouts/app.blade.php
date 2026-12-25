@@ -79,6 +79,14 @@
                         </a>
                     </li>
                 @endif
+                @if (in_array(auth()->user()->role, [\App\Enums\Role::Security, \App\Enums\Role::Secretary, \App\Enums\Role::CircuitPresident, \App\Enums\Role::Admin], true))
+                    <li class="menu-item {{ request()->is('gate/log*') ? 'active' : '' }}">
+                        <a href="/gate/log" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-door-open"></i>
+                            <div>Gate Log</div>
+                        </a>
+                    </li>
+                @endif
                 @if (in_array(auth()->user()->role, [\App\Enums\Role::Tabulator, \App\Enums\Role::Admin], true))
                     <li class="menu-item {{ request()->is('events*') ? 'active' : '' }}">
                         <a href="/events" class="menu-link">

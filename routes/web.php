@@ -11,6 +11,7 @@ use App\Http\Controllers\CircuitChurchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\GateController;
+use App\Http\Controllers\GateLogController;
 use App\Http\Controllers\GateScanController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LoginController;
@@ -73,6 +74,12 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
             Route::get('/qr-stickers', [QrStickerController::class, 'index']);
             Route::get('/qr-stickers/codes', [QrStickerController::class, 'codes']);
             Route::post('/qr-stickers/printed', [QrStickerController::class, 'markPrinted']);
+        });
+
+        Route::middleware('role:security,secretary,admin,circuit_president')->group(function () {
+            Route::get('/gate/log', [GateLogController::class, 'index']);
+            Route::get('/gate/log/export/csv', [GateLogController::class, 'exportCsv']);
+            Route::get('/gate/log/export/pdf', [GateLogController::class, 'exportPdf']);
         });
 
         Route::middleware('role:security,admin')->group(function () {
