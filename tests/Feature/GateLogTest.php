@@ -445,4 +445,29 @@ class GateLogTest extends TestCase
             'flagged' => ['tab=history&flagged[]=1'],
         ];
     }
+
+    public function test_scans_of_a_removed_attendee_stay_in_history_marked_as_removed(): void
+    {
+        $gone = $this->attendeeIn($this->grace, 'Gone', 'Person');
+        $this->scan($gone, 'in', '2026-12-28 08:00');
+        $gone->delete();
+        $president = User::factory()->create(['role' => 'circuit_president', 'circuit_id' => $this->davao->id]);
+
+        $this->assertSame(['Gone IN 08:00'], $this->historyOn("/gate/log?tab=history&circuit={$this->digos->id}"));
+        $this->get('/gate/log?tab=history')->assertSee('Removed attendee');
+        $this->assertStringContainsString('Removed attendee', $this->get('/gate/log/export/csv?tab=history')->streamedContent());
+        $this->get('/gate/log/export/pdf?tab=history')->assertSee('Person, Gone')->assertSee('Removed attendee');
+        $this->assertSame([], $this->historyOn('/gate/log?tab=history', $president));
+        $this->assertSame([], $this->statusesOn('/gate/log'));
+    }
+
+    public function test_the_pdf_heading_still_mentions_a_church_it_cannot_name(): void
+    {
+        $president = User::factory()->create(['role' => 'circuit_president', 'circuit_id' => $this->digos->id]);
+
+        $this->actingAs($president)
+            ->get("/gate/log/export/pdf?church={$this->zion->id}")
+            ->assertSee('Local Church: not in your choices')
+            ->assertDontSee('Everyone in the current camp');
+    }
 }

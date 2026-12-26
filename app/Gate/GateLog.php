@@ -78,10 +78,11 @@ class GateLog
         $day = CarbonImmutable::parse($filters['date'], config('app.timezone'));
         $byChurch = $filters['circuit'] !== null || $filters['church'] !== null;
 
-        return GateScan::with(['attendee.localChurch.circuit', 'scannedBy'])
+        return GateScan::with(['attendee' => fn ($attendee) => $attendee->withTrashed()->with('localChurch.circuit'), 'scannedBy'])
             ->whereBetween('scanned_at', [$day->startOfDay(), $day->endOfDay()])
             ->where(fn ($scans) => $scans
                 ->whereHas('attendee', fn ($attendee) => $attendee
+                    ->withTrashed()
                     ->whereHas('youthCamp', fn ($camp) => $camp->where('is_current', true))
                     ->when($filters['circuit'] !== null, fn ($query) => $query->whereHas('localChurch', fn ($church) => $church->where('circuit_id', $filters['circuit'])))
                     ->when($filters['church'], fn ($query, int $id) => $query->where('local_church_id', $id))

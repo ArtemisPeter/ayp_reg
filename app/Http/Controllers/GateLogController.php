@@ -69,7 +69,7 @@ class GateLogController extends Controller
                 (string) $scan->attendee?->localChurch->circuit->name,
                 (string) $scan->scannedBy?->name,
                 $scan->is_mismatch ? 'Yes' : 'No',
-                $scan->message ?? ($scan->attendee === null ? 'Entered by name' : ''),
+                implode(' ', array_filter([$scan->attendee?->trashed() ? 'Removed attendee.' : null, $scan->message ?? ($scan->attendee === null ? 'Entered by name' : null)])),
             ]);
             $filename = "gate-scans-{$filters['date']}.csv";
         } else {
@@ -147,7 +147,7 @@ class GateLogController extends Controller
 
     private function labelled(string $label, ?string $value): ?string
     {
-        return $value === null ? null : "{$label}: {$value}";
+        return "{$label}: ".($value ?? 'not in your choices');
     }
 
     /**

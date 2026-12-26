@@ -214,6 +214,9 @@
                                         <td>
                                             @if ($attendee)
                                                 <span class="duyog-cell-strong">{{ $attendee->last_name }}, {{ $attendee->first_name }}</span>
+                                                @if ($attendee->trashed())
+                                                    <span class="badge bg-label-secondary">Removed attendee</span>
+                                                @endif
                                             @else
                                                 <span class="duyog-cell-strong">{{ $scan->manual_name }}</span>
                                                 <span class="duyog-cell-sub">Entered by name</span>
@@ -298,6 +301,8 @@
                 current = url;
                 const controller = new AbortController();
                 pending = controller;
+                // A request that never answers is given up after 20 seconds so the 30-second refresh can carry on.
+                const giveUp = setTimeout(() => controller.abort(), 20000);
                 if (! quiet) {
                     live.querySelector('#gate_log_results').setAttribute('aria-busy', 'true');
                 }
@@ -325,14 +330,15 @@
                     exports.forEach((link) => link.href = link.dataset.base + url.search);
                     history.replaceState(null, '', url);
                 } catch (error) {
-                    if (error.name !== 'AbortError') {
+                    if (error.name !== 'AbortError' || pending === controller) {
                         meta.textContent = 'Could not refresh. Retrying in 30 seconds.';
                     }
                 } finally {
-                    if (! controller.signal.aborted) {
+                    clearTimeout(giveUp);
+                    if (pending === controller) {
                         pending = null;
+                        live.querySelector('#gate_log_results')?.removeAttribute('aria-busy');
                     }
-                    live.querySelector('#gate_log_results')?.removeAttribute('aria-busy');
                 }
             };
 

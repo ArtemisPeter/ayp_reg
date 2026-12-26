@@ -88,7 +88,7 @@
                             <td>{{ $scan->attendee?->localChurch->name }}</td>
                             <td>{{ $scan->attendee?->localChurch->circuit->name }}</td>
                             <td>{{ $scan->scannedBy?->name }}</td>
-                            <td>{{ $scan->is_mismatch ? 'Flagged. ' : '' }}{{ $scan->message ?? ($scan->attendee ? '' : 'Entered by name') }}</td>
+                            <td>{{ $scan->attendee?->trashed() ? 'Removed attendee. ' : '' }}{{ $scan->is_mismatch ? 'Flagged. ' : '' }}{{ $scan->message ?? ($scan->attendee ? '' : 'Entered by name') }}</td>
                         </tr>
                     @endforeach
                 </tbody>
