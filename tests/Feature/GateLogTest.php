@@ -301,7 +301,7 @@ class GateLogTest extends TestCase
         $this->assertSame([
             ['Last Name', 'First Name', 'Local Church', 'Circuit', 'Type', 'Status', 'Last Scan'],
             ['Bautista', 'Ben', 'Grace Church', 'Digos City', 'Pastor', 'Outside', '2026-12-28 15:00'],
-        ], array_map('str_getcsv', explode("\n", trim($csv))));
+        ], array_map('str_getcsv', explode("\n", trim(substr($csv, 3)))));
     }
 
     public function test_the_history_csv_holds_exactly_the_filtered_scans(): void
@@ -318,7 +318,7 @@ class GateLogTest extends TestCase
             ['Time', 'Direction', 'Last Name', 'First Name', 'Local Church', 'Circuit', 'Scanned By', 'Flagged', 'Note'],
             ['2026-12-28 11:00', 'IN', 'Late Comer', '', '', '', 'Gate Guard One', 'Yes', 'Entered by name'],
             ['2026-12-28 09:00', 'IN', 'Aquino', 'Ana', 'Grace Church', 'Digos City', 'Gate Guard One', 'Yes', 'Already IN since 7:30 AM.'],
-        ], array_map('str_getcsv', explode("\n", trim($csv))));
+        ], array_map('str_getcsv', explode("\n", trim(substr($csv, 3)))));
     }
 
     public function test_a_name_that_looks_like_a_spreadsheet_formula_is_exported_as_plain_text(): void
@@ -390,5 +390,59 @@ class GateLogTest extends TestCase
     {
         $this->get('/gate/log')->assertRedirect('/login');
         $this->get('/gate/log/export/csv')->assertRedirect('/login');
+    }
+
+    public function test_the_csv_starts_with_a_byte_order_mark_so_spreadsheets_read_accented_names(): void
+    {
+        $csv = $this->actingAs($this->secretary)->get('/gate/log/export/csv')->streamedContent();
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
+    }
+
+    public function test_a_backslash_and_quote_in_a_name_cannot_split_off_a_formula_cell(): void
+    {
+        $this->attendeeIn($this->grace, 'Ana', 'X\\",=1+1,"');
+
+        $csv = $this->actingAs($this->secretary)->get('/gate/log/export/csv')->streamedContent();
+        $cells = array_merge(...array_map(fn (string $line) => str_getcsv($line, escape: ''), explode("\n", trim(substr($csv, 3)))));
+
+        $this->assertNotContains('=1+1', $cells);
+        $this->assertContains('X\\",=1+1,"', $cells);
+    }
+
+    public function test_a_circuit_presidents_pdf_heading_never_names_another_circuits_church_or_other_accounts(): void
+    {
+        $president = User::factory()->create(['role' => 'circuit_president', 'circuit_id' => $this->digos->id]);
+
+        $this->actingAs($president);
+        $this->get("/gate/log/export/pdf?church={$this->zion->id}")->assertOk()->assertDontSee('Zion Church');
+        $this->get("/gate/log/export/pdf?tab=history&scanned_by={$this->secretary->id}")->assertOk()->assertDontSee($this->secretary->name);
+        $this->get("/gate/log/export/pdf?church={$this->hope->id}")->assertSee('Local Church: Hope Church');
+    }
+
+    #[DataProvider('arrayParameters')]
+    public function test_list_values_in_the_address_are_ignored_rather_than_breaking_the_page(string $query): void
+    {
+        $this->actingAs($this->secretary);
+
+        foreach (['/gate/log', '/gate/log/export/csv', '/gate/log/export/pdf'] as $url) {
+            $this->get("{$url}?{$query}")->assertOk();
+        }
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function arrayParameters(): array
+    {
+        return [
+            'search' => ['search[]=x'],
+            'circuit' => ['circuit[]=1'],
+            'church' => ['church[]=1'],
+            'tab' => ['tab[]=history'],
+            'date' => ['tab=history&date[]=x'],
+            'scanned by' => ['tab=history&scanned_by[]=1'],
+            'flagged' => ['tab=history&flagged[]=1'],
+        ];
     }
 }

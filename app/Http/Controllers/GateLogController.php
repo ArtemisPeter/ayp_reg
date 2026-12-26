@@ -28,7 +28,7 @@ class GateLogController extends Controller
 
     public function index(Request $request, GateLog $log)
     {
-        $tab = $request->query('tab') === 'history' ? 'history' : 'status';
+        $tab = $this->isHistory($request) ? 'history' : 'status';
         $circuitId = $this->circuitPresidentCircuitId($request);
         $shared = [];
 
@@ -37,7 +37,7 @@ class GateLogController extends Controller
             $shared = ['scans' => $log->history($filters)->paginate(self::PER_PAGE)->withQueryString(), 'scanners' => $this->scanners()];
         } else {
             $filters = $this->statusFilters($request);
-            $shared = ['people' => $log->people($filters)->paginate(self::PER_PAGE)->withQueryString(), 'counts' => $log->counts($filters)];
+            $shared = ['people' => $log->people($filters)->with('localChurch.circuit')->paginate(self::PER_PAGE)->withQueryString(), 'counts' => $log->counts($filters)];
         }
 
         return view('gate.log', $shared + [
@@ -88,9 +88,10 @@ class GateLogController extends Controller
 
         return response()->streamDownload(function () use ($header, $rows): void {
             $out = fopen('php://output', 'w');
-            fputcsv($out, $header);
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $header, escape: '');
             foreach ($rows as $row) {
-                fputcsv($out, array_map($this->safeForSpreadsheet(...), $row));
+                fputcsv($out, array_map($this->safeForSpreadsheet(...), $row), escape: '');
             }
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
@@ -120,7 +121,7 @@ class GateLogController extends Controller
 
     private function isHistory(Request $request): bool
     {
-        return $request->query('tab') === 'history';
+        return $this->text($request, 'tab') === 'history';
     }
 
     /**
@@ -132,16 +133,21 @@ class GateLogController extends Controller
     private function filterSummary(array $filters): array
     {
         return array_values(array_filter([
-            $filters['circuit'] ? 'Circuit: '.Circuit::find($filters['circuit'])?->name : null,
-            $filters['church'] ? 'Local Church: '.LocalChurch::find($filters['church'])?->name : null,
+            $filters['circuit'] ? $this->labelled('Circuit', Circuit::find($filters['circuit'])?->name) : null,
+            $filters['church'] ? $this->labelled('Local Church', LocalChurch::when($filters['circuit'] !== null, fn ($query) => $query->where('circuit_id', $filters['circuit']))->find($filters['church'])?->name) : null,
             ($filters['status'] ?? null) ? 'Status: '.self::STATUS_LABELS[$filters['status']] : null,
             ($filters['type'] ?? null) ? 'Type: '.($filters['type'] === 'pastor' ? 'Pastors' : 'Youth') : null,
             ($filters['direction'] ?? null) ? 'Direction: '.strtoupper($filters['direction']) : null,
-            ($filters['scanned_by'] ?? null) ? 'Scanned by: '.User::find($filters['scanned_by'])?->name : null,
+            ($filters['scanned_by'] ?? null) ? $this->labelled('Scanned by', $this->scanners()->find($filters['scanned_by'])?->name) : null,
             ($filters['flagged'] ?? false) ? 'Flagged only' : null,
             ($filters['sort'] ?? null) === 'since' ? 'Longest since last scan first' : null,
             $filters['search'] !== '' ? "Search: \"{$filters['search']}\"" : null,
         ]));
+    }
+
+    private function labelled(string $label, ?string $value): ?string
+    {
+        return $value === null ? null : "{$label}: {$value}";
     }
 
     /**
@@ -173,14 +179,14 @@ class GateLogController extends Controller
      */
     private function historyFilters(Request $request): array
     {
-        $date = (string) $request->query('date');
+        $date = $this->text($request, 'date');
         $validDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
 
         return $this->sharedFilters($request) + [
             'direction' => $this->choice($request, 'direction', array_column(GateDirection::cases(), 'value')),
             'date' => $validDate ? $date : now()->toDateString(),
             'scanned_by' => $this->id($request, 'scanned_by'),
-            'flagged' => $request->boolean('flagged'),
+            'flagged' => $this->text($request, 'flagged') === '1',
         ];
     }
 
@@ -194,7 +200,7 @@ class GateLogController extends Controller
         return [
             'circuit' => $this->circuitPresidentCircuitId($request) ?? $this->id($request, 'circuit'),
             'church' => $this->id($request, 'church'),
-            'search' => trim((string) $request->query('search')),
+            'search' => trim($this->text($request, 'search')),
         ];
     }
 
@@ -208,7 +214,19 @@ class GateLogController extends Controller
 
     private function id(Request $request, string $key): ?int
     {
-        return ctype_digit((string) $request->query($key)) ? (int) $request->query($key) : null;
+        $value = $this->text($request, $key);
+
+        return ctype_digit($value) && (int) $value > 0 ? (int) $value : null;
+    }
+
+    /**
+     * A query-string value as text; a list of values counts as nothing chosen.
+     */
+    private function text(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) ? $value : '';
     }
 
     /**

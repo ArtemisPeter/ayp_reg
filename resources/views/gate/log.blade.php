@@ -28,6 +28,7 @@
         @media (max-width: 767.98px) {
             .gate-log-table thead { display: none; }
             .gate-log-table, .gate-log-table tbody, .gate-log-table tr, .gate-log-table td { display: block; width: 100%; }
+            .duyog-app .table.gate-log-table { min-width: 0; }
             .gate-log-table tr { padding: .7rem 1rem; border-bottom: 1px solid var(--duyog-line); }
             .table.gate-log-table > tbody > tr > td { padding: .1rem 0; border: 0; }
             .gate-log-table td .duyog-cell-sub { display: inline; margin-left: .35rem; }
@@ -46,14 +47,14 @@
             : 'Who is inside, outside or not yet arrived, and every gate scan.',
     ])
 
-    <nav class="gate-log-tabs" aria-label="Gate Log views">
+    <nav class="gate-log-tabs" id="gate_log_tabs" aria-label="Gate Log views">
         <a class="btn {{ $isStatus ? 'btn-primary' : 'btn-outline-primary' }}" href="/gate/log{{ $tabQuery ? '?'.http_build_query($tabQuery) : '' }}" @if ($isStatus) aria-current="page" @endif><i class="bx bx-user-check" aria-hidden="true"></i> Status</a>
         <a class="btn {{ $isStatus ? 'btn-outline-primary' : 'btn-primary' }}" href="/gate/log?{{ http_build_query(['tab' => 'history'] + $tabQuery) }}" @unless ($isStatus) aria-current="page" @endunless><i class="bx bx-history" aria-hidden="true"></i> History</a>
     </nav>
 
     <div class="card">
         <div class="card-header duyog-panel-head">
-            <h2><i class="bx {{ $isStatus ? 'bx-user-check' : 'bx-history' }}" aria-hidden="true"></i> {{ $isStatus ? 'Gate Status' : 'Scans on '.\Carbon\CarbonImmutable::parse($filters['date'])->format('F j, Y') }}</h2>
+            <h2 id="gate_log_heading"><i class="bx {{ $isStatus ? 'bx-user-check' : 'bx-history' }}" aria-hidden="true"></i> {{ $isStatus ? 'Gate Status' : 'Scans on '.\Carbon\CarbonImmutable::parse($filters['date'])->format('F j, Y') }}</h2>
             <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-sm btn-outline-primary" id="gate_log_export_csv" data-base="/gate/log/export/csv" href="/gate/log/export/csv{{ $exportQuery }}"><i class="bx bx-spreadsheet" aria-hidden="true"></i> Export CSV</a>
                 <a class="btn btn-sm btn-outline-primary" id="gate_log_export_pdf" data-base="/gate/log/export/pdf" href="/gate/log/export/pdf{{ $exportQuery }}" target="_blank" rel="noopener"><i class="bx bxs-file-pdf" aria-hidden="true"></i> Export PDF</a>
@@ -226,7 +227,7 @@
                                             @endif
                                         </td>
                                         <td data-label="Scanned by">{{ $scan->scannedBy?->name }}</td>
-                                        <td data-label="Note">
+                                        <td @if ($scan->is_mismatch || $scan->message) data-label="Note" @endif>
                                             @if ($scan->is_mismatch)
                                                 <span class="badge bg-label-warning">Flagged</span>
                                             @endif
@@ -258,6 +259,7 @@
             const church = document.getElementById('gate_log_church');
             const exports = [document.getElementById('gate_log_export_csv'), document.getElementById('gate_log_export_pdf')];
             let current = new URL(window.location.href);
+            let dateChosen = current.searchParams.has('date');
             let typing = null;
             let pending = null;
 
@@ -277,6 +279,9 @@
             const formUrl = () => {
                 const url = new URL(form.action, window.location.origin);
                 for (const [name, value] of new FormData(form)) {
+                    if (name === 'date' && ! dateChosen) {
+                        continue;
+                    }
                     if (String(value).trim() !== '') {
                         url.searchParams.set(name, String(value).trim());
                     }
@@ -286,29 +291,47 @@
 
             // Fetches the page for the URL and swaps in its counts and rows, keeping the filters and scroll as they are.
             const load = async (url, { quiet = false } = {}) => {
+                if (quiet && pending) {
+                    return;
+                }
                 pending?.abort();
-                pending = new AbortController();
+                current = url;
+                const controller = new AbortController();
+                pending = controller;
                 if (! quiet) {
                     live.querySelector('#gate_log_results').setAttribute('aria-busy', 'true');
                 }
 
                 try {
-                    const response = await fetch(url, { signal: pending.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-                    if (! response.ok || response.redirected) {
+                    const response = await fetch(url, { signal: controller.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (response.redirected || response.status === 401 || response.status === 419) {
+                        meta.textContent = 'You were signed out. Reload the page to sign in again.';
+                        clearInterval(refresher);
+                        return;
+                    }
+                    if (! response.ok) {
                         throw new Error(response.statusText);
                     }
 
                     const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-                    live.innerHTML = page.getElementById('gate_log_live').innerHTML;
+                    for (const id of ['gate_log_live', 'gate_log_tabs', 'gate_log_heading']) {
+                        document.getElementById(id).innerHTML = page.getElementById(id).innerHTML;
+                    }
                     meta.textContent = page.getElementById('gate_log_meta').textContent.trim();
+                    const date = document.getElementById('gate_log_date');
+                    if (date && document.activeElement !== date) {
+                        date.value = page.getElementById('gate_log_date').value;
+                    }
                     exports.forEach((link) => link.href = link.dataset.base + url.search);
-                    current = url;
                     history.replaceState(null, '', url);
                 } catch (error) {
                     if (error.name !== 'AbortError') {
                         meta.textContent = 'Could not refresh. Retrying in 30 seconds.';
                     }
                 } finally {
+                    if (! controller.signal.aborted) {
+                        pending = null;
+                    }
                     live.querySelector('#gate_log_results')?.removeAttribute('aria-busy');
                 }
             };
@@ -319,6 +342,9 @@
             });
 
             form.addEventListener('change', (event) => {
+                if (event.target.id === 'gate_log_date') {
+                    dateChosen = event.target.value !== '';
+                }
                 if (event.target === circuit) {
                     limitChurches();
                 }
@@ -351,7 +377,7 @@
                 load(url).then(() => live.scrollIntoView({ block: 'start', behavior: 'smooth' }));
             });
 
-            setInterval(() => {
+            const refresher = setInterval(() => {
                 if (document.visibilityState === 'visible') {
                     load(current, { quiet: true });
                 }
